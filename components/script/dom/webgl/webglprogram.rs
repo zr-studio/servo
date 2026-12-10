@@ -758,7 +758,9 @@ impl WebGLProgram {
     }
 
     pub(crate) fn attached_shaders(&self) -> WebGLResult<Vec<DomRoot<WebGLShader>>> {
-        if self.is_marked_for_deletion() {
+        // A program flagged for deletion is still usable, and keeps its shaders, until it is
+        // actually deleted (i.e. no longer in use).
+        if self.is_deleted() {
             return Err(WebGLError::InvalidValue);
         }
         Ok(
@@ -770,6 +772,16 @@ impl WebGLProgram {
                 (None, None) => vec![],
             },
         )
+    }
+
+    /// Returns the number of attached shaders without rooting any of them.
+    pub(crate) fn attached_shader_count(&self) -> WebGLResult<usize> {
+        if self.is_deleted() {
+            return Err(WebGLError::InvalidValue);
+        }
+        let has_vertex_shader = self.vertex_shader.is_some();
+        let has_fragment_shader = self.fragment_shader.is_some();
+        Ok(usize::from(has_vertex_shader) + usize::from(has_fragment_shader))
     }
 
     pub(crate) fn link_generation(&self) -> u64 {
